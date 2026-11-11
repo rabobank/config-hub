@@ -20,7 +20,7 @@ func addCredentials(config *domain.GitConfig) {
 	credentials[config.Uri] = config
 }
 
-func ServeCredentials(w we.ResponseWriter, r we.RequestScope) error {
+func ServeCredentials(w http.ResponseWriter, r we.RequestScope) error {
 	credentialsRequest, e := util.ReadJsonBody[domain.CredentialsRequest](r)
 	if e != nil {
 		return e

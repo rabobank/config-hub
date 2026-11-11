@@ -25,7 +25,7 @@ func fromListParameter(parameter string) []string {
 	return strings.Split(parameter, ",")
 }
 
-func ListSecretsCompatible(w we.ResponseWriter, r we.RequestScope) error {
+func ListSecretsCompatible(w http.ResponseWriter, r we.RequestScope) error {
 	apps, profiles, labels := getParameters(r)
 	if secretNames, e := defaultSource.listSecrets(apps, profiles, labels); e != nil {
 		return e
@@ -45,7 +45,7 @@ func ListSecretsCompatible(w we.ResponseWriter, r we.RequestScope) error {
 	}
 }
 
-func ListSecrets(w we.ResponseWriter, r we.RequestScope) error {
+func ListSecrets(w http.ResponseWriter, r we.RequestScope) error {
 	apps, profiles, labels := getParameters(r)
 	if secretNames, e := defaultSource.listSecrets(apps, profiles, labels); e != nil {
 		return e
@@ -54,7 +54,7 @@ func ListSecrets(w we.ResponseWriter, r we.RequestScope) error {
 	}
 }
 
-func AddSecrets(w we.ResponseWriter, r we.RequestScope) error {
+func AddSecrets(w http.ResponseWriter, r we.RequestScope) error {
 	apps, profiles, labels := getParameters(r)
 	fmt.Println("adding secrets for", apps, profiles, labels)
 	if secrets, e := util.ReadJsonBody[map[string]any](r); e != nil {
@@ -68,7 +68,7 @@ func AddSecrets(w we.ResponseWriter, r we.RequestScope) error {
 	return nil
 }
 
-func DeleteSecrets(w we.ResponseWriter, r we.RequestScope) error {
+func DeleteSecrets(w http.ResponseWriter, r we.RequestScope) error {
 	apps, profiles, labels := getParameters(r)
 	if secretNames, e := util.ReadJsonBody[[]string](r); e != nil {
 		return e

@@ -52,32 +52,35 @@ func Server() {
 		Path("/**").Authentication(bearerAuthenticationProvider).Authorize(security.Scope("config_hub_" + cfg.ServiceInstanceId + ".read")).
 		Build()
 
-	engine := we.New()
-	engine.AddFilter(securityFilter)
+	engine := we.New().
+		Filter(securityFilter).
 
-	// git credentials helper
-	engine.HandleMethod("POST", "/credentials", git_source.ServeCredentials)
+		// git credentials helper
+		HandleMethod("POST", "/credentials", git_source.ServeCredentials).
 
-	// credentials management endpoints
-	engine.HandleMethod("POST", "/secrets/add", credhub_source.AddSecrets)
-	engine.HandleMethod("POST", "/secrets", credhub_source.AddSecrets)
-	engine.HandleMethod("DELETE", "/secrets/delete", credhub_source.DeleteSecrets)
-	engine.HandleMethod("DELETE", "/secrets", credhub_source.DeleteSecrets)
-	engine.HandleMethod("GET", "/secrets/list", credhub_source.ListSecretsCompatible)
-	engine.HandleMethod("GET", "/secrets", credhub_source.ListSecrets)
+		// credentials management endpoints
+		HandleMethod("POST", "/secrets/add", credhub_source.AddSecrets).
+		HandleMethod("POST", "/secrets", credhub_source.AddSecrets).
+		HandleMethod("DELETE", "/secrets/delete", credhub_source.DeleteSecrets).
+		HandleMethod("DELETE", "/secrets", credhub_source.DeleteSecrets).
+		HandleMethod("GET", "/secrets/list", credhub_source.ListSecretsCompatible).
+		HandleMethod("GET", "/secrets", credhub_source.ListSecrets).
 
-	// Cache endpoints
-	engine.HandleMethod("DELETE", "/cache", deleteCache)
+		// Cache endpoints
+		HandleMethod("DELETE", "/cache", deleteCache).
 
-	// dashboard
-	engine.HandleMethod("GET", "/dashboard", sources.Dashboard)
+		// dashboard
+		HandleMethod("GET", "/dashboard", sources.Dashboard).
 
-	// config-server compatible endpoints
-	engine.HandleMethod("GET", "/{app}/{profiles}", findProperties) // will also take care of /{label}/{app}-{profiles}.(json|properties|yml|yaml)
-	engine.HandleMethod("GET", "/{app}/{profiles}/{label}", findProperties)
+		// config-server compatible endpoints
+		HandleMethod("GET", "/{app}/{profiles}", findProperties). // will also take care of /{label}/{app}-{profiles}.(json|properties|yml|yaml)
+		HandleMethod("GET", "/{app}/{profiles}/{label}", findProperties).
 
-	// config-server alternative format endpoints
-	engine.HandleMethod("GET", "/{appProfiles}", findFormattedProperties)
+		// config-server alternative format endpoints
+		HandleMethod("GET", "/{appProfiles}", findFormattedProperties).
+
+		// Build the engine
+		Build()
 
 	l.Critical(engine.Listen(":" + cfg.Port))
 }
@@ -87,13 +90,13 @@ func localhost(_ *security.User, scope we.RequestScope) bool {
 	return parts[0] == "127.0.0.1"
 }
 
-func deleteCache(w we.ResponseWriter, _ we.RequestScope) error {
+func deleteCache(w http.ResponseWriter, _ we.RequestScope) error {
 	l.Debugf("Clearing caches from all supporting sources")
 	w.WriteHeader(http.StatusNoContent)
 	return sources.DeleteCache()
 }
 
-func findProperties(w we.ResponseWriter, scope we.RequestScope) error {
+func findProperties(w http.ResponseWriter, scope we.RequestScope) error {
 	app := scope.Var("app")
 	var profiles []string
 
@@ -123,7 +126,7 @@ func findProperties(w we.ResponseWriter, scope we.RequestScope) error {
 	return nil
 }
 
-func findFormattedProperties(w we.ResponseWriter, scope we.RequestScope) error {
+func findFormattedProperties(w http.ResponseWriter, scope we.RequestScope) error {
 	app := scope.Var("appProfiles")
 	var suffix string
 	if dotIndex := strings.LastIndex(app, "."); dotIndex == -1 {
@@ -134,7 +137,7 @@ func findFormattedProperties(w we.ResponseWriter, scope we.RequestScope) error {
 		app = app[:dotIndex]
 	}
 
-	var replyFunction func(we.ResponseWriter, int, any) error
+	var replyFunction func(http.ResponseWriter, int, any) error
 	switch suffix {
 	case "json":
 		replyFunction = ReplyJson
@@ -168,11 +171,11 @@ func findFormattedProperties(w we.ResponseWriter, scope we.RequestScope) error {
 	return nil
 }
 
-func ReplyJson(w we.ResponseWriter, status int, value any) (e error) {
+func ReplyJson(w http.ResponseWriter, status int, value any) (e error) {
 	return util.ReplyJson(w, http.StatusOK, value)
 }
 
-func ReplyYaml(w we.ResponseWriter, status int, value any) (e error) {
+func ReplyYaml(w http.ResponseWriter, status int, value any) (e error) {
 	var body []byte
 	if body, e = yaml.Marshal(value); e == nil {
 		w.Header().Add("Content-type", "application/yaml")
@@ -185,7 +188,7 @@ func ReplyYaml(w we.ResponseWriter, status int, value any) (e error) {
 	return e
 }
 
-func ReplyProperties(w we.ResponseWriter, status int, value any) (e error) {
+func ReplyProperties(w http.ResponseWriter, status int, value any) (e error) {
 	var body []byte
 	if body, e = yaml.Marshal(value); e == nil {
 		w.Header().Add("Content-type", "text/plain")

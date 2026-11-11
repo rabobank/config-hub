@@ -51,7 +51,7 @@ var dashboardTemplate = template.Must(template.New("dashboard").Parse("<!DOCTYPE
 	"    </body>\n" +
 	"</html>"))
 
-func Dashboard(writer we.ResponseWriter, _ we.RequestScope) error {
+func Dashboard(writer http.ResponseWriter, _ we.RequestScope) error {
 	writer.WriteHeader(http.StatusOK)
 
 	sourceDashboards := make([]SourceDashboardReport, len(propertySources))
