@@ -6,12 +6,16 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
+	"time"
 
 	"github.com/gomatbase/csn"
 	"github.com/gomatbase/go-log"
 	"github.com/rabobank/config-hub/domain"
 	"github.com/rabobank/credhub-client"
 )
+
+const DefaultCredhubSourcesReadTries = 3
 
 var (
 	Version  = "0.0.0"
@@ -36,6 +40,8 @@ var (
 
 	OneTimeToken *string
 	BaseDir      string
+
+	tries = DefaultCredhubSourcesReadTries
 )
 
 type CfApplication struct {
@@ -79,6 +85,15 @@ func FinishServerConfiguration() error {
 		Port = port
 	}
 
+	if configuredTriesStr, found := os.LookupEnv("CREDHUB_READ_TRIES"); found {
+		configuredTries, e := strconv.Atoi(configuredTriesStr)
+		if e != nil {
+			fmt.Println("Error parsing CREDHUB_READ_TRIES environment variable:", e)
+		} else if configuredTries > 1 {
+			tries = configuredTries
+		}
+	}
+
 	var e error
 	BaseDir, e = filepath.Abs(path.Dir(os.Args[0]))
 	if e != nil {
@@ -98,24 +113,8 @@ func FinishServerConfiguration() error {
 	}
 
 	if credhubRef, found := os.LookupEnv("CREDHUB-REF"); found {
-		credhubClient, _ := credhub.New(nil)
-		if credentials, e := credhubClient.GetJsonByName(credhubRef); e != nil {
-			errors.AddErrorMessage(fmt.Sprintf("Unable to retrieve credhub credentials from %s : %v", credhubRef, e))
-		} else {
-			var isType bool
-			if Client, isType = credentials["uaa_client"].(string); !isType {
-				errors.AddErrorMessage("uaa_client is not a string")
-			}
-			if Secret, isType = credentials["uaa_secret"].(string); !isType {
-				errors.AddErrorMessage("uaa_secret is not a string")
-			}
-			var sources string
-			if sources, isType = credentials["sources"].(string); !isType {
-				errors.AddErrorMessage("sources is not a string")
-			} else if Sources, e = jsonToSources(sources); e != nil {
-				errors.Add(e)
-			}
-		}
+		Client, Secret, Sources, e = tryReadingCredhubCredentials(credhubRef)
+		errors.Add(e)
 	} else if sources, found := os.LookupEnv("CH_SOURCES"); found {
 		if Sources, e = jsonToSources(sources); e != nil {
 			errors.Add(e)
@@ -125,6 +124,32 @@ func FinishServerConfiguration() error {
 	}
 
 	return errors.NilIfEmpty()
+}
+
+func tryReadingCredhubCredentials(ref string) (client string, secret string, sources []domain.SourceConfig, e error) {
+	errors := csn.Errors()
+	var credentials map[string]any
+	for i := 0; i < tries; i++ {
+		time.Sleep(time.Duration(i*5) * time.Second)
+		credhubClient, _ := credhub.New(nil)
+		if credentials, e = credhubClient.GetJsonByName(ref); e == nil {
+			var isType bool
+			if client, isType = credentials["uaa_client"].(string); !isType {
+				errors.AddErrorMessage("uaa_client is not a string")
+			}
+			if secret, isType = credentials["uaa_secret"].(string); !isType {
+				errors.AddErrorMessage("uaa_secret is not a string")
+			}
+			var sourcesStr string
+			if sourcesStr, isType = credentials["sources"].(string); !isType {
+				errors.AddErrorMessage("sources is not a string")
+			} else if sources, e = jsonToSources(sourcesStr); e != nil {
+				errors.Add(e)
+			}
+			return client, secret, sources, errors.NilIfEmpty()
+		}
+	}
+	return client, secret, sources, fmt.Errorf("unable to retrieve credhub credentials from %s : %v", ref, e)
 }
 
 func jsonToSources(sources string) ([]domain.SourceConfig, error) {
