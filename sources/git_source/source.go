@@ -320,7 +320,7 @@ func (s *source) findFile(apps []string, profiles []string, filename string) []*
 	l.Info("Searching for file", filename, "for app(s) ", apps, " and profiles ", profiles)
 	files := make([]*os.File, 0)
 	for _, searchPath := range searchPaths {
-		l.Info("Check search path $s", searchPath)
+		l.Infof("Check search path %s", searchPath)
 		files = addExistingFile(path.Join(s.baseDir, searchPath, filename), files)
 	}
 
