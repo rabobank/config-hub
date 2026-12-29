@@ -126,7 +126,7 @@ func (gc *GitConfig) FromMap(properties map[string]any) error {
 	errors.Add(extractPtr(Optional, properties, "azMiWifClient", &gc.AzMiWifClient))
 	errors.Add(extractPtr(Optional, properties, "azMiWifSecret", &gc.AzMiWifSecret))
 
-	// if Tenant id is given check that either SPN or MI wif creadentials are fully given
+	// if Tenant id is given check that either SPN or MI wif credentials are fully given
 	if gc.AzTenantId != nil {
 
 		if gc.AzClient != nil || gc.AzSecret != nil || gc.AzSecretCredhubReference != nil {

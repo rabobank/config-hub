@@ -181,7 +181,7 @@ func ReplyYaml(w http.ResponseWriter, status int, value any) (e error) {
 		w.Header().Add("Content-type", "application/yaml")
 		w.WriteHeader(status)
 		if _, e = w.Write(body); e != nil {
-			l.Errorf("Failure to write yaml response through reponse writer: %v", e)
+			l.Errorf("Failure to write yaml response through response writer: %v", e)
 		}
 	}
 
@@ -194,7 +194,7 @@ func ReplyProperties(w http.ResponseWriter, status int, value any) (e error) {
 		w.Header().Add("Content-type", "text/plain")
 		w.WriteHeader(status)
 		if _, e = w.Write(body); e != nil {
-			l.Errorf("Failure to write yaml response through reponse writer: %v", e)
+			l.Errorf("Failure to write yaml response through response writer: %v", e)
 		}
 	}
 

@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	UnknownActionError          = csn.ErrorF("Unknown Action: $s")
+	UnknownActionError          = csn.ErrorF("Unknown Action: %s")
 	ExpectedHosAndProtocolError = csn.Error("Expected both host and protocol")
 )
 
